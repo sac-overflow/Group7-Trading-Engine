@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <title>WebSocket Test - Trading Demo</title>
+    <script src="https://cdn.jsdelivr.net/npm/sockjs-client@1/dist/sockjs.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@stomp/stompjs@7/bundles/stomp.umd.min.js"></script>
+</head>
+<body>
+    <h1>Trading Demo - WebSocket Test</h1>
+    <p>Connect to ws://localhost:8081/ws</p>
+    <button onclick="connect()">Connect</button>
+    <button onclick="disconnect()">Disconnect</button>
+    <pre id="output"></pre>
+
+    <script>
+        const output = document.getElementById('output');
+        let client = null;
+
+        function log(msg) {
+            output.textContent += msg + '\n';
+            output.scrollTop = output.scrollHeight;
+        }
+
+        function connect() {
+            client = new StompJs.Client({
+                webSocketFactory: () => new SockJS(window.location.origin + '/ws'),
+                debug: () => {}
+            });
+            client.onConnect = () => {
+                log('Connected.');
+                client.subscribe('/topic/trades', m => log('TRADE: ' + m.body));
+                client.subscribe('/topic/marketdata', m => log('MARKET: ' + m.body));
+                client.subscribe('/topic/options', m => log('OPTION: ' + m.body));
+            };
+            client.onStompError = f => log('Error: ' + (f.headers?.message || 'unknown'));
+            client.activate();
+        }
+
+        function disconnect() {
+            if (client) client.deactivate();
+            log('Disconnected.');
+        }
+    </script>
+</body>
+</html>
